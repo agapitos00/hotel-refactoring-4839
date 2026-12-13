@@ -4,6 +4,7 @@ import gr.uoi.cse.hotel.model.*;
 import gr.uoi.cse.hotel.repository.*;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
+import org.springframework.test.util.ReflectionTestUtils;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
@@ -81,6 +82,32 @@ class HotelManagerTest {
 				false, false, false, null, false);
 		assertEquals(new BigDecimal("115.00"), result);
 
+	}
+
+	@Test
+	void quoteAndBookingUseTheSameRoundingWhenDiscountsCombine() {
+		room.setBasePrice(new BigDecimal("99.98"));
+		guest.setVip(true);
+		LocalDate start = LocalDate.of(LocalDate.now().getYear() + 1, 7, 1);
+		LocalDate end = start.plusDays(7);
+
+		BigDecimal quote = manager.quoteReservation(1L, start, end, 1, 1, true, true, true, "SUMMER10", true);
+		Reservation booking = manager.createReservation(1L, 1L, start, end, 1, 1, true, true, true, null,
+				"DIRECT", "SUMMER10", BigDecimal.ZERO, "CARD", "test", false);
+
+		// Rounding the room and discount before subtracting would give 988.02.
+		assertEquals(new BigDecimal("988.01"), quote);
+		assertEquals(quote, booking.getTotalAmount());
+		assertEquals(new BigDecimal("1021.80"), booking.getRoomAmount());
+		assertEquals(new BigDecimal("269"), booking.getExtrasAmount());
+		assertEquals(new BigDecimal("302.78"), booking.getDiscountAmount());
+
+		when(reservations.findById(1L)).thenReturn(Optional.of(booking));
+		Reservation updated = manager.updateReservation(1L, 1L, start, end, 1, 1, true, true, false, null,
+				"DIRECT", "SUMMER10", "test", false);
+		assertEquals(new BigDecimal("224"), updated.getExtrasAmount());
+		assertEquals(new BigDecimal("298.28"), updated.getDiscountAmount());
+		assertEquals(new BigDecimal("947.51"), updated.getTotalAmount());
 	}
 
 	@Test
@@ -164,6 +191,52 @@ class HotelManagerTest {
 		assertThrows(IllegalArgumentException.class, () -> manager.managementReport(LocalDate.of(2027, 2, 2),
 				LocalDate.of(2027, 2, 1), false, true, "TEXT"));
 
+	}
+
+	@Test
+	void updateIgnoresOnlyItsOwnReservation() {
+		Reservation current = reservation(ReservationStatus.PENDING, BigDecimal.ZERO);
+		ReflectionTestUtils.setField(current, "id", 1L);
+		when(reservations.findById(1L)).thenReturn(Optional.of(current));
+		LocalDate from = current.getCheckInDate();
+		LocalDate to = current.getCheckOutDate();
+		when(reservations.overlapping(1L, from, to)).thenReturn(List.of(current));
+
+		assertSame(current, manager.updateReservation(1L, 1L, from, to, 1, 0, false, false, false,
+				null, "DIRECT", null, "test", false));
+
+		Reservation other = new Reservation();
+		ReflectionTestUtils.setField(other, "id", 2L);
+		when(reservations.overlapping(1L, from, to)).thenReturn(List.of(current, other));
+		IllegalStateException error = assertThrows(IllegalStateException.class, () -> manager.updateReservation(
+				1L, 1L, from, to, 1, 0, false, false, false, null, "DIRECT", null, "test", false));
+		assertEquals("Room is not available for these dates", error.getMessage());
+	}
+
+	@Test
+	void guestCanKeepTheirOwnEmail() {
+		ReflectionTestUtils.setField(guest, "id", 1L);
+		when(guests.findByEmailIgnoreCase("Maria@example.com")).thenReturn(Optional.of(guest));
+
+		Guest updated = manager.updateGuest(1L, "Maria", "Doe", "Maria@example.com", null, "Greece",
+				null, false, "test", false);
+		assertEquals("maria@example.com", updated.getEmail());
+	}
+
+	@Test
+	void anotherGuestsEmailIsRejectedOnCreateAndUpdate() {
+		Guest other = new Guest();
+		ReflectionTestUtils.setField(other, "id", 2L);
+		String email = "other@example.com";
+		when(guests.findByEmailIgnoreCase(email)).thenReturn(Optional.of(other));
+
+		IllegalArgumentException createError = assertThrows(IllegalArgumentException.class,
+				() -> manager.createGuest("Maria", "Doe", email, null, "Greece", null, false, "test", false));
+		IllegalArgumentException updateError = assertThrows(IllegalArgumentException.class,
+				() -> manager.updateGuest(1L, "Maria", "Doe", email, null, "Greece", null, false, "test", false));
+		assertEquals("Email already registered", createError.getMessage());
+		assertEquals("Email already registered", updateError.getMessage());
+		verify(guests, never()).save(any());
 	}
 
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
