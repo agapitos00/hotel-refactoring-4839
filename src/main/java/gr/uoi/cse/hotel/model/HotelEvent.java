@@ -22,14 +22,13 @@ public class HotelEvent {
 
 	}
 
-	public HotelEvent(String t, Long i, String a, String by, String d, LocalDateTime at) {
-		entityType = t;
-		entityId = i;
-		action = a;
-		actor = by;
-		details = d;
-		occurredAt = at;
-
+	public HotelEvent(String entityType, Long entityId, String action, String actor, String details, LocalDateTime occurredAt) {
+		this.entityType = entityType;
+		this.entityId = entityId;
+		this.action = action;
+		this.actor = actor;
+		this.details = details;
+		this.occurredAt = occurredAt;
 	}
 
 	public Long getId() {

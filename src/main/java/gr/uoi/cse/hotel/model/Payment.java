@@ -24,13 +24,13 @@ public class Payment {
 
 	}
 
-	public Payment(Reservation r, BigDecimal a, String m, String ref, LocalDateTime at, boolean back) {
-		reservation = r;
-		amount = a;
-		method = m;
-		reference = ref;
-		paidAt = at;
-		refund = back;
+	public Payment(Reservation reservation, BigDecimal amount, String method, String reference, LocalDateTime paidAt, boolean refund) {
+		this.reservation = reservation;
+		this.amount = amount;
+		this.method = method;
+		this.reference = reference;
+		this.paidAt = paidAt;
+		this.refund = refund;
 
 	}
 

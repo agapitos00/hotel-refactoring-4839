@@ -8,11 +8,108 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-public record StayForm(Long roomId,
-		@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
-		@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
-		Integer adults, Integer children, Boolean breakfast, Boolean parking, Boolean airportTransfer,
-		String promoCode, String specialRequests, String actor) {
+public class StayForm {
+	private Long roomId;
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+	private LocalDate checkIn;
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+	private LocalDate checkOut;
+	private Integer adults;
+	private Integer children;
+	private Boolean breakfast;
+	private Boolean parking;
+	private Boolean airportTransfer;
+	private String promoCode;
+	private String specialRequests;
+	private String actor;
+
+	public Long getRoomId() {
+		return roomId;
+	}
+
+	public void setRoomId(Long roomId) {
+		this.roomId = roomId;
+	}
+
+	public LocalDate getCheckIn() {
+		return checkIn;
+	}
+
+	public void setCheckIn(LocalDate checkIn) {
+		this.checkIn = checkIn;
+	}
+
+	public LocalDate getCheckOut() {
+		return checkOut;
+	}
+
+	public void setCheckOut(LocalDate checkOut) {
+		this.checkOut = checkOut;
+	}
+
+	public Integer getAdults() {
+		return adults;
+	}
+
+	public void setAdults(Integer adults) {
+		this.adults = adults;
+	}
+
+	public Integer getChildren() {
+		return children;
+	}
+
+	public void setChildren(Integer children) {
+		this.children = children;
+	}
+
+	public Boolean getBreakfast() {
+		return breakfast;
+	}
+
+	public void setBreakfast(Boolean breakfast) {
+		this.breakfast = breakfast;
+	}
+
+	public Boolean getParking() {
+		return parking;
+	}
+
+	public void setParking(Boolean parking) {
+		this.parking = parking;
+	}
+
+	public Boolean getAirportTransfer() {
+		return airportTransfer;
+	}
+
+	public void setAirportTransfer(Boolean airportTransfer) {
+		this.airportTransfer = airportTransfer;
+	}
+
+	public String getPromoCode() {
+		return promoCode;
+	}
+
+	public void setPromoCode(String promoCode) {
+		this.promoCode = promoCode;
+	}
+
+	public String getSpecialRequests() {
+		return specialRequests;
+	}
+
+	public void setSpecialRequests(String specialRequests) {
+		this.specialRequests = specialRequests;
+	}
+
+	public String getActor() {
+		return actor;
+	}
+
+	public void setActor(String actor) {
+		this.actor = actor;
+	}
 
 	Stay stay(boolean transfer) {
 		Extras extras = new Extras(Boolean.TRUE.equals(breakfast), Boolean.TRUE.equals(parking), transfer);

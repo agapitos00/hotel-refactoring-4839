@@ -46,9 +46,9 @@ public class ReservationController {
 			@RequestParam(defaultValue = "true") boolean sendConfirmation, RedirectAttributes f) {
 		Booking booking = form.booking(source);
 		try {
-			Reservation r = manager.createReservation(guestId, booking, deposit, paymentMethod, sendConfirmation);
-			f.addFlashAttribute("message", "Reservation " + r.getCode() + " created");
-			return "redirect:/reservations/" + r.getId();
+			Reservation reservation = manager.createReservation(guestId, booking, deposit, paymentMethod, sendConfirmation);
+			f.addFlashAttribute("message", "Reservation " + reservation.getCode() + " created");
+			return "redirect:/reservations/" + reservation.getId();
 
 		} catch (RuntimeException e) {
 			f.addFlashAttribute("error", e.getMessage());
@@ -164,7 +164,7 @@ public class ReservationController {
 	public String quote(@ModelAttribute StayForm form, @RequestParam(defaultValue = "false") boolean transfer,
 			@RequestParam(defaultValue = "false") boolean vip, Model m) {
 		m.addAttribute("rooms", manager.activeRooms());
-		if (form.roomId() != null)
+		if (form.getRoomId() != null)
 			try {
 				m.addAttribute("quote", manager.quoteReservation(form.stay(transfer), vip));
 			} catch (RuntimeException e) {

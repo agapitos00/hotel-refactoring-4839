@@ -20,35 +20,35 @@ class ReportService {
 			String format) {
 		if (from == null || to == null || to.isBefore(from))
 			throw new IllegalArgumentException("Invalid report dates");
-		List<Reservation> list = reservations.findAllByOrderByCheckInDateDesc().stream()
+		List<Reservation> filteredReservations = reservations.findAllByOrderByCheckInDateDesc().stream()
 				.filter(r -> !r.getCheckInDate().isBefore(from) && !r.getCheckInDate().isAfter(to))
 				.filter(r -> includeCancelled || r.getStatus() != ReservationStatus.CANCELLED).toList();
-		BigDecimal revenue = list.stream().filter(r -> r.getStatus() != ReservationStatus.CANCELLED)
+		BigDecimal revenue = filteredReservations.stream().filter(r -> r.getStatus() != ReservationStatus.CANCELLED)
 				.map(Reservation::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-		long nights = list.stream().mapToLong(
+		long nights = filteredReservations.stream().mapToLong(
 				r -> Duration.between(r.getCheckInDate().atStartOfDay(), r.getCheckOutDate().atStartOfDay()).toDays())
 				.sum();
-		StringBuilder b = new StringBuilder();
+		StringBuilder report = new StringBuilder();
 		if ("CSV".equalsIgnoreCase(format)) {
-			b.append("code,guest,room,arrival,status,total\n");
-			for (Reservation r : list)
-				b.append(r.getCode()).append(',').append(r.getGuest().getFullName()).append(',')
-						.append(r.getRoom().getNumber()).append(',').append(r.getCheckInDate()).append(',')
-						.append(r.getStatus()).append(',').append(r.getTotalAmount()).append('\n');
+			report.append("code,guest,room,arrival,status,total\n");
+			for (Reservation reservation : filteredReservations)
+				report.append(reservation.getCode()).append(',').append(reservation.getGuest().getFullName()).append(',')
+						.append(reservation.getRoom().getNumber()).append(',').append(reservation.getCheckInDate()).append(',')
+						.append(reservation.getStatus()).append(',').append(reservation.getTotalAmount()).append('\n');
 
 		} else {
-			b.append("HOTEL MANAGEMENT REPORT\nPeriod: ").append(from).append(" - ").append(to)
-					.append("\nReservations: ").append(list.size()).append("\nRoom nights: ").append(nights)
+			report.append("HOTEL MANAGEMENT REPORT\nPeriod: ").append(from).append(" - ").append(to)
+					.append("\nReservations: ").append(filteredReservations.size()).append("\nRoom nights: ").append(nights)
 					.append("\nRevenue: EUR ").append(revenue).append('\n');
 			if (details)
-				for (Reservation r : list)
-					b.append(r.getCode()).append(" | ").append(r.getGuest().getFullName()).append(" | room ")
-							.append(r.getRoom().getNumber()).append(" | ").append(r.getStatus()).append(" | EUR ")
-							.append(r.getTotalAmount()).append('\n');
+				for (Reservation reservation : filteredReservations)
+					report.append(reservation.getCode()).append(" | ").append(reservation.getGuest().getFullName()).append(" | room ")
+							.append(reservation.getRoom().getNumber()).append(" | ").append(reservation.getStatus()).append(" | EUR ")
+							.append(reservation.getTotalAmount()).append('\n');
 
 		}
 		events.save(new HotelEvent("REPORT", null, "GENERATED", "manager",
-				"period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now()));
-		return b.toString();
+				"period=" + from + "/" + to + ", rows=" + filteredReservations.size(), LocalDateTime.now()));
+		return report.toString();
 	}
 }

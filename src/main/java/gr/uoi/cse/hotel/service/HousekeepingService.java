@@ -15,11 +15,11 @@ class HousekeepingService {
 	}
 
 	void markRoomClean(Long id, boolean inspected, String employee) {
-		Room r = rooms.findById(id).orElseThrow(() -> new IllegalArgumentException("Room not found"));
+		Room room = rooms.findById(id).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 		if (!inspected)
 			throw new IllegalArgumentException("Room inspection is required");
-		r.setClean(true);
-		rooms.save(r);
-		events.save(new HotelEvent("ROOM", id, "CLEANED", employee, "room=" + r.getNumber(), LocalDateTime.now()));
+		room.setClean(true);
+		rooms.save(room);
+		events.save(new HotelEvent("ROOM", id, "CLEANED", employee, "room=" + room.getNumber(), LocalDateTime.now()));
 	}
 }

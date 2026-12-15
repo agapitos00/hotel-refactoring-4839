@@ -20,34 +20,34 @@ class GuestService {
 	Guest createGuest(String firstName, String lastName, String email, String phone, String country,
 			String documentNumber, boolean vip, String actor, boolean sendWelcome) {
 		validateGuest(null, firstName, lastName, email, phone, country);
-		Guest g = new Guest(firstName.trim(), lastName.trim(), email.trim().toLowerCase(), clean(phone), country.trim(),
+		Guest guest = new Guest(firstName.trim(), lastName.trim(), email.trim().toLowerCase(), clean(phone), country.trim(),
 				clean(documentNumber));
-		g.setVip(vip);
-		g = guests.save(g);
-		events.save(new HotelEvent("GUEST", g.getId(), "CREATED", actor, "email=" + g.getEmail() + ", vip=" + vip,
+		guest.setVip(vip);
+		guest = guests.save(guest);
+		events.save(new HotelEvent("GUEST", guest.getId(), "CREATED", actor, "email=" + guest.getEmail() + ", vip=" + vip,
 				LocalDateTime.now()));
 		if (sendWelcome)
-			outbox.add("TO=" + g.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + g.getFirstName());
-		return g;
+			outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + guest.getFirstName());
+		return guest;
 	}
 
 	Guest updateGuest(Long id, String firstName, String lastName, String email, String phone, String country,
 			String documentNumber, boolean vip, String actor, boolean sendNotice) {
-		Guest g = getGuest(id);
+		Guest guest = getGuest(id);
 		validateGuest(id, firstName, lastName, email, phone, country);
-		String changes = g.getEmail() + "->" + email;
-		g.setFirstName(firstName.trim());
-		g.setLastName(lastName.trim());
-		g.setEmail(email.trim().toLowerCase());
-		g.setPhone(clean(phone));
-		g.setCountry(country.trim());
-		g.setDocumentNumber(clean(documentNumber));
-		g.setVip(vip);
-		guests.save(g);
+		String changes = guest.getEmail() + "->" + email;
+		guest.setFirstName(firstName.trim());
+		guest.setLastName(lastName.trim());
+		guest.setEmail(email.trim().toLowerCase());
+		guest.setPhone(clean(phone));
+		guest.setCountry(country.trim());
+		guest.setDocumentNumber(clean(documentNumber));
+		guest.setVip(vip);
+		guests.save(guest);
 		events.save(new HotelEvent("GUEST", id, "UPDATED", actor, changes, LocalDateTime.now()));
 		if (sendNotice)
-			outbox.add("TO=" + g.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
-		return g;
+			outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
+		return guest;
 	}
 
 	Guest getGuest(Long id) {

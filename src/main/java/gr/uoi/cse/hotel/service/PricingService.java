@@ -14,28 +14,56 @@ class PricingService {
 	}
 
 	BigDecimal quoteReservation(Stay stay, boolean vip) {
-		if (stay.roomId() == null)
+		if (stay.getRoomId() == null)
 			throw new IllegalArgumentException("Room is required");
 
-		if (stay.checkIn() == null || stay.checkOut() == null || !stay.checkOut().isAfter(stay.checkIn()))
+		if (stay.getCheckIn() == null || stay.getCheckOut() == null || !stay.getCheckOut().isAfter(stay.getCheckIn()))
 			throw new IllegalArgumentException("Check-out must be after check-in");
 
-		Room room = rooms.findById(stay.roomId()).orElseThrow(() -> new IllegalArgumentException("Room not found"));
+		Room room = rooms.findById(stay.getRoomId()).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 
-		if (stay.adults() < 1 || stay.adults() + stay.children() > room.getCapacity())
+		if (stay.getAdults() < 1 || stay.getAdults() + stay.getChildren() > room.getCapacity())
 			throw new IllegalArgumentException("Guest count exceeds room capacity");
 
-		return calculate(room, stay, vip).total();
+		return calculate(room, stay, vip).getTotal();
 	}
 
-	record Price(BigDecimal roomAmount, BigDecimal extras, BigDecimal discount, BigDecimal total) {}
+	static final class Price {
+		private final BigDecimal roomAmount;
+		private final BigDecimal extras;
+		private final BigDecimal discount;
+		private final BigDecimal total;
+
+		Price(BigDecimal roomAmount, BigDecimal extras, BigDecimal discount, BigDecimal total) {
+			this.roomAmount = roomAmount;
+			this.extras = extras;
+			this.discount = discount;
+			this.total = total;
+		}
+
+		public BigDecimal getRoomAmount() {
+			return roomAmount;
+		}
+
+		public BigDecimal getExtras() {
+			return extras;
+		}
+
+		public BigDecimal getDiscount() {
+			return discount;
+		}
+
+		public BigDecimal getTotal() {
+			return total;
+		}
+	}
 
 	Price calculate(Room room, Stay stay, boolean vip) {
-		long nights = Duration.between(stay.checkIn().atStartOfDay(), stay.checkOut().atStartOfDay()).toDays();
+		long nights = Duration.between(stay.getCheckIn().atStartOfDay(), stay.getCheckOut().atStartOfDay()).toDays();
 		BigDecimal roomAmount = BigDecimal.ZERO;
 
 		for (int i = 0; i < nights; i++) {
-			LocalDate day = stay.checkIn().plusDays(i);
+			LocalDate day = stay.getCheckIn().plusDays(i);
 			BigDecimal rate = room.getBasePrice();
 			int month = day.getMonthValue();
 			if (month == 7 || month == 8)
@@ -49,18 +77,18 @@ class PricingService {
 		}
 
 		BigDecimal extras = BigDecimal.ZERO;
-		if (stay.extras().breakfast())
-			extras = extras.add(new BigDecimal(12 * (stay.adults() + stay.children()) * nights));
-		if (stay.extras().parking())
+		if (stay.getExtras().isBreakfast())
+			extras = extras.add(new BigDecimal(12 * (stay.getAdults() + stay.getChildren()) * nights));
+		if (stay.getExtras().isParking())
 			extras = extras.add(new BigDecimal(8 * nights));
-		if (stay.extras().airportTransfer())
+		if (stay.getExtras().isAirportTransfer())
 			extras = extras.add(new BigDecimal("45"));
 
 		BigDecimal subtotal = roomAmount.add(extras);
 		BigDecimal discount = BigDecimal.ZERO;
 		if (vip)
 			discount = discount.add(subtotal.multiply(new BigDecimal("0.10")));
-		if ("SUMMER10".equalsIgnoreCase(stay.promoCode()))
+		if ("SUMMER10".equalsIgnoreCase(stay.getPromoCode()))
 			discount = discount.add(roomAmount.multiply(new BigDecimal("0.10")));
 		if (nights >= 7)
 			discount = discount.add(roomAmount.multiply(new BigDecimal("0.07")));

@@ -26,13 +26,13 @@ public class Guest {
 
 	}
 
-	public Guest(String f, String l, String e, String p, String c, String d) {
-		firstName = f;
-		lastName = l;
-		email = e;
-		phone = p;
-		country = c;
-		documentNumber = d;
+	public Guest(String firstName, String lastName, String email, String phone, String country, String documentNumber) {
+		this.firstName = firstName;
+		this.lastName = lastName;
+		this.email = email;
+		this.phone = phone;
+		this.country = country;
+		this.documentNumber = documentNumber;
 
 	}
 

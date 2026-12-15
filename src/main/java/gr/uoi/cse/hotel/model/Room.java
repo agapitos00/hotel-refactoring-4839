@@ -27,11 +27,11 @@ public class Room {
 
 	}
 
-	public Room(String n, RoomType t, int c, BigDecimal p) {
-		number = n;
-		type = t;
-		capacity = c;
-		basePrice = p;
+	public Room(String number, RoomType type, int capacity, BigDecimal basePrice) {
+		this.number = number;
+		this.type = type;
+		this.capacity = capacity;
+		this.basePrice = basePrice;
 
 	}
 
