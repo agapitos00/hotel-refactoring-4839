@@ -27,7 +27,7 @@ class ReservationControllerTest {
 			.build();
 
 	@Test
-	void createKeepsDefaultsAndReadsAirportTransfer() throws Exception {
+	void testBookingFormDefaults() throws Exception {
 		when(rooms.findById(2L)).thenReturn(Optional.of(room));
 		when(guests.findById(1L)).thenReturn(Optional.of(new Guest()));
 		when(reservations.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -42,7 +42,7 @@ class ReservationControllerTest {
 	}
 
 	@Test
-	void editRequiresAdults() throws Exception {
+	void testRequiredAdultCount() throws Exception {
 		mvc.perform(post("/reservations/3").param("roomId", "2").param("source", "DIRECT")
 				.param("checkIn", "2028-03-01").param("checkOut", "2028-03-03"))
 				.andExpect(status().isBadRequest());
@@ -50,7 +50,7 @@ class ReservationControllerTest {
 	}
 
 	@Test
-	void quoteDefaultsToOneAdultAndReadsTransfer() throws Exception {
+	void testQuoteFormDefaults() throws Exception {
 		when(rooms.findById(2L)).thenReturn(Optional.of(room));
 		mvc.perform(get("/quote").param("roomId", "2").param("transfer", "true")
 				.param("checkIn", "2028-02-01").param("checkOut", "2028-02-02"))
