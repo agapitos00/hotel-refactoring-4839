@@ -39,47 +39,53 @@ class HotelManagerTest {
 
 	@Test
 	void rejectsDepartureBeforeArrival() {
-		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> manager.quoteReservation(1L,
-				LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 3), 1, 0, false, false, false, null, false));
+		Stay stay = new Stay(1L, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 3), 1, 0,
+				new Extras(false, false, false), null);
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> manager.quoteReservation(stay, false));
 		assertTrue(e.getMessage().contains("Check-out"));
 
 	}
 
 	@Test
 	void rejectsCapacityOverflow() {
-		assertThrows(IllegalArgumentException.class, () -> manager.quoteReservation(1L, LocalDate.of(2027, 1, 4),
-				LocalDate.of(2027, 1, 6), 2, 1, false, false, false, null, false));
+		Stay stay = new Stay(1L, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 6), 2, 1,
+				new Extras(false, false, false), null);
+		assertThrows(IllegalArgumentException.class, () -> manager.quoteReservation(stay, false));
 
 	}
 
 	@Test
 	void calculatesTwoOrdinaryWeekNights() {
-		BigDecimal result = manager.quoteReservation(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
-				false, false, false, null, false);
+		Stay stay = new Stay(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
+				new Extras(false, false, false), null);
+		BigDecimal result = manager.quoteReservation(stay, false);
 		assertEquals(new BigDecimal("200.00"), result);
 
 	}
 
 	@Test
 	void addsBreakfastPerPersonPerNight() {
-		BigDecimal result = manager.quoteReservation(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 2, 0, true,
-				false, false, null, false);
+		Stay stay = new Stay(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 2, 0,
+				new Extras(true, false, false), null);
+		BigDecimal result = manager.quoteReservation(stay, false);
 		assertEquals(new BigDecimal("248.00"), result);
 
 	}
 
 	@Test
 	void appliesVipDiscountToRoomAndExtras() {
-		BigDecimal result = manager.quoteReservation(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0, true,
-				false, false, null, true);
+		Stay stay = new Stay(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
+				new Extras(true, false, false), null);
+		BigDecimal result = manager.quoteReservation(stay, true);
 		assertEquals(new BigDecimal("201.60"), result);
 
 	}
 
 	@Test
 	void includesFridayWeekendSurcharge() {
-		BigDecimal result = manager.quoteReservation(1L, LocalDate.of(2027, 2, 5), LocalDate.of(2027, 2, 6), 1, 0,
-				false, false, false, null, false);
+		Stay stay = new Stay(1L, LocalDate.of(2027, 2, 5), LocalDate.of(2027, 2, 6), 1, 0,
+				new Extras(false, false, false), null);
+		BigDecimal result = manager.quoteReservation(stay, false);
 		assertEquals(new BigDecimal("115.00"), result);
 
 	}
@@ -91,9 +97,11 @@ class HotelManagerTest {
 		LocalDate start = LocalDate.of(LocalDate.now().getYear() + 1, 7, 1);
 		LocalDate end = start.plusDays(7);
 
-		BigDecimal quote = manager.quoteReservation(1L, start, end, 1, 1, true, true, true, "SUMMER10", true);
-		Reservation booking = manager.createReservation(1L, 1L, start, end, 1, 1, true, true, true, null,
-				"DIRECT", "SUMMER10", BigDecimal.ZERO, "CARD", "test", false);
+		Stay stay = new Stay(1L, start, end, 1, 1,
+				new Extras(true, true, true), "SUMMER10");
+		BigDecimal quote = manager.quoteReservation(stay, true);
+		Reservation booking = manager.createReservation(1L, new Booking(stay,
+				null, "DIRECT", "test"), BigDecimal.ZERO, "CARD", false);
 
 		// Rounding the room and discount before subtracting would give 988.02.
 		assertEquals(new BigDecimal("988.01"), quote);
@@ -103,8 +111,10 @@ class HotelManagerTest {
 		assertEquals(new BigDecimal("302.78"), booking.getDiscountAmount());
 
 		when(reservations.findById(1L)).thenReturn(Optional.of(booking));
-		Reservation updated = manager.updateReservation(1L, 1L, start, end, 1, 1, true, true, false, null,
-				"DIRECT", "SUMMER10", "test", false);
+		Stay editedStay = new Stay(1L, start, end, 1, 1,
+				new Extras(true, true, false), "SUMMER10");
+		Reservation updated = manager.updateReservation(1L, new Booking(editedStay,
+				null, "DIRECT", "test"), false);
 		assertEquals(new BigDecimal("224"), updated.getExtrasAmount());
 		assertEquals(new BigDecimal("298.28"), updated.getDiscountAmount());
 		assertEquals(new BigDecimal("947.51"), updated.getTotalAmount());
@@ -113,17 +123,20 @@ class HotelManagerTest {
 	@Test
 	void detectsOverlappingReservation() {
 		when(reservations.overlapping(anyLong(), any(), any())).thenReturn(List.of(new Reservation()));
+		Stay stay = new Stay(1L, LocalDate.now().plusDays(5), LocalDate.now().plusDays(7), 1, 0,
+				new Extras(false, false, false), null);
 		assertThrows(IllegalStateException.class,
-				() -> manager.createReservation(1L, 1L, LocalDate.now().plusDays(5), LocalDate.now().plusDays(7), 1, 0,
-						false, false, false, null, "DIRECT", null, BigDecimal.ZERO, "CARD", "test", false));
+				() -> manager.createReservation(1L, new Booking(stay,
+				null, "DIRECT", "test"), BigDecimal.ZERO, "CARD", false));
 
 	}
 
 	@Test
 	void createsPendingReservationWithoutDeposit() {
-		Reservation result = manager.createReservation(1L, 1L, LocalDate.now().plusDays(30),
-				LocalDate.now().plusDays(32), 1, 0, false, false, false, "quiet", "DIRECT", null, BigDecimal.ZERO,
-				"CARD", "test", true);
+		Stay stay = new Stay(1L, LocalDate.now().plusDays(30), LocalDate.now().plusDays(32), 1, 0,
+				new Extras(false, false, false), null);
+		Reservation result = manager.createReservation(1L, new Booking(stay,
+				"quiet", "DIRECT", "test"), BigDecimal.ZERO, "CARD", true);
 		assertEquals(ReservationStatus.PENDING, result.getStatus());
 		assertEquals(PaymentStatus.UNPAID, result.getPaymentStatus());
 		assertEquals(BigDecimal.ZERO, result.getPaidAmount());
@@ -202,14 +215,16 @@ class HotelManagerTest {
 		LocalDate to = current.getCheckOutDate();
 		when(reservations.overlapping(1L, from, to)).thenReturn(List.of(current));
 
-		assertSame(current, manager.updateReservation(1L, 1L, from, to, 1, 0, false, false, false,
-				null, "DIRECT", null, "test", false));
+		Stay stay = new Stay(1L, from, to, 1, 0,
+				new Extras(false, false, false), null);
+		assertSame(current, manager.updateReservation(1L, new Booking(stay,
+				null, "DIRECT", "test"), false));
 
 		Reservation other = new Reservation();
 		ReflectionTestUtils.setField(other, "id", 2L);
 		when(reservations.overlapping(1L, from, to)).thenReturn(List.of(current, other));
-		IllegalStateException error = assertThrows(IllegalStateException.class, () -> manager.updateReservation(
-				1L, 1L, from, to, 1, 0, false, false, false, null, "DIRECT", null, "test", false));
+		IllegalStateException error = assertThrows(IllegalStateException.class, () -> manager.updateReservation(1L, new Booking(stay,
+				null, "DIRECT", "test"), false));
 		assertEquals("Room is not available for these dates", error.getMessage());
 	}
 

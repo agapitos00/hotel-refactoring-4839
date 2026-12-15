@@ -40,21 +40,13 @@ public class ReservationController {
 	}
 
 	@PostMapping("/reservations")
-	public String create(@RequestParam Long guestId, @RequestParam Long roomId,
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut, @RequestParam int adults,
-			@RequestParam(defaultValue = "0") int children, @RequestParam(defaultValue = "false") boolean breakfast,
-			@RequestParam(defaultValue = "false") boolean parking,
-			@RequestParam(defaultValue = "false") boolean airportTransfer,
-			@RequestParam(required = false) String specialRequests, @RequestParam String source,
-			@RequestParam(required = false) String promoCode, @RequestParam(defaultValue = "0") BigDecimal deposit,
+	public String create(@RequestParam Long guestId, @ModelAttribute StayForm form,
+			@RequestParam String source, @RequestParam(defaultValue = "0") BigDecimal deposit,
 			@RequestParam(defaultValue = "CARD") String paymentMethod,
-			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean sendConfirmation, RedirectAttributes f) {
+		Booking booking = form.booking(source);
 		try {
-			Reservation r = manager.createReservation(guestId, roomId, checkIn, checkOut, adults, children, breakfast,
-					parking, airportTransfer, specialRequests, source, promoCode, deposit, paymentMethod, actor,
-					sendConfirmation);
+			Reservation r = manager.createReservation(guestId, booking, deposit, paymentMethod, sendConfirmation);
 			f.addFlashAttribute("message", "Reservation " + r.getCode() + " created");
 			return "redirect:/reservations/" + r.getId();
 
@@ -83,18 +75,11 @@ public class ReservationController {
 	}
 
 	@PostMapping("/reservations/{id}")
-	public String update(@PathVariable Long id, @RequestParam Long roomId,
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut, @RequestParam int adults,
-			@RequestParam(defaultValue = "0") int children, @RequestParam(defaultValue = "false") boolean breakfast,
-			@RequestParam(defaultValue = "false") boolean parking,
-			@RequestParam(defaultValue = "false") boolean airportTransfer,
-			@RequestParam(required = false) String specialRequests, @RequestParam String source,
-			@RequestParam(required = false) String promoCode, @RequestParam(defaultValue = "reception") String actor,
+	public String update(@PathVariable Long id, @ModelAttribute StayForm form, @RequestParam String source,
 			@RequestParam(defaultValue = "true") boolean notifyGuest, RedirectAttributes f) {
+		Booking booking = form.booking(source);
 		try {
-			manager.updateReservation(id, roomId, checkIn, checkOut, adults, children, breakfast, parking,
-					airportTransfer, specialRequests, source, promoCode, actor, notifyGuest);
+			manager.updateReservation(id, booking, notifyGuest);
 			f.addFlashAttribute("message", "Reservation updated");
 			return "redirect:/reservations/" + id;
 
@@ -176,20 +161,12 @@ public class ReservationController {
 	}
 
 	@GetMapping("/quote")
-	public String quote(@RequestParam(required = false) Long roomId,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
-			@RequestParam(defaultValue = "1") int adults, @RequestParam(defaultValue = "0") int children,
-			@RequestParam(defaultValue = "false") boolean breakfast,
-			@RequestParam(defaultValue = "false") boolean parking,
-			@RequestParam(defaultValue = "false") boolean transfer, @RequestParam(required = false) String promoCode,
+	public String quote(@ModelAttribute StayForm form, @RequestParam(defaultValue = "false") boolean transfer,
 			@RequestParam(defaultValue = "false") boolean vip, Model m) {
 		m.addAttribute("rooms", manager.activeRooms());
-		if (roomId != null)
+		if (form.roomId() != null)
 			try {
-				m.addAttribute("quote", manager.quoteReservation(roomId, checkIn, checkOut, adults, children, breakfast,
-						parking, transfer, promoCode, vip));
-
+				m.addAttribute("quote", manager.quoteReservation(form.stay(transfer), vip));
 			} catch (RuntimeException e) {
 				m.addAttribute("error", e.getMessage());
 
