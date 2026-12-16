@@ -159,6 +159,7 @@ public class HotelManager {
 				+ total;
 
 		applyBooking(reservation, booking, room, price);
+		updatePaymentStatus(reservation);
 		reservation.setUpdatedAt(LocalDateTime.now());
 		reservations.save(reservation);
 		events.save(new HotelEvent("RESERVATION", id, "UPDATED", booking.getActor(), changes, LocalDateTime.now()));
@@ -245,8 +246,11 @@ public class HotelManager {
 
 		}
 
-		BigDecimal refundAmount = reservation.getPaidAmount().subtract(fee).max(BigDecimal.ZERO);
-		if (refund && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+		BigDecimal refundAmount = BigDecimal.ZERO;
+		if (refund)
+			refundAmount = reservation.getPaidAmount().subtract(fee).max(BigDecimal.ZERO);
+
+		if (refundAmount.signum() > 0) {
 			payments.save(new Payment(reservation, refundAmount.negate(), "REFUND", "CANCEL-" + reservation.getCode(), LocalDateTime.now(),
 					true));
 			reservation.setPaidAmount(reservation.getPaidAmount().subtract(refundAmount));
@@ -274,7 +278,7 @@ public class HotelManager {
 			throw new IllegalStateException("Only confirmed reservations can check in");
 		if (!LocalDate.now().equals(reservation.getCheckInDate()))
 			throw new IllegalStateException("Check-in is allowed only on arrival date");
-		if (actualAdults < 1 || actualAdults + actualChildren > reservation.getRoom().getCapacity())
+		if (actualAdults < 1 || actualChildren < 0 || actualAdults + actualChildren > reservation.getRoom().getCapacity())
 			throw new IllegalArgumentException("Invalid guest count");
 		if (documentNumber == null || documentNumber.trim().length() < 5)
 			throw new IllegalArgumentException("Identity document is required");
@@ -343,6 +347,16 @@ public class HotelManager {
 
 	}
 
+	private void updatePaymentStatus(Reservation reservation) {
+		BigDecimal paid = reservation.getPaidAmount();
+		if (paid.signum() == 0)
+			reservation.setPaymentStatus(PaymentStatus.UNPAID);
+		else if (paid.compareTo(reservation.getTotalAmount()) < 0)
+			reservation.setPaymentStatus(PaymentStatus.PARTIALLY_PAID);
+		else
+			reservation.setPaymentStatus(PaymentStatus.PAID);
+	}
+
 	private Payment recordPaymentInternal(Reservation r, BigDecimal amount, String method, String reference,
 			String actor) {
 		if (amount == null || amount.signum() <= 0)
@@ -353,8 +367,7 @@ public class HotelManager {
 			throw new IllegalArgumentException("Payment reference is required");
 		Payment payment = payments.save(new Payment(r, amount, method, reference.trim(), LocalDateTime.now(), false));
 		r.setPaidAmount(r.getPaidAmount().add(amount));
-		r.setPaymentStatus(r.getPaidAmount().compareTo(r.getTotalAmount()) >= 0 ? PaymentStatus.PAID
-				: PaymentStatus.PARTIALLY_PAID);
+		updatePaymentStatus(r);
 		if (r.getStatus() == ReservationStatus.PENDING)
 			r.setStatus(ReservationStatus.CONFIRMED);
 		reservations.save(r);

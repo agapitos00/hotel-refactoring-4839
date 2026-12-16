@@ -10,13 +10,19 @@
 	<h1 th:text="${reservation.code}"></h1>
 	<p>
 		<b>Guest:</b> <span th:text="${reservation.guest.fullName}"></span> |
-		<b>Room:</b> <span th:text="${reservation.room.number}"></span> | <b>Status:</b>
-		<span th:text="${reservation.status}"></span>
+		<b>Room:</b> <span th:text="${reservation.room.number}"></span> |
+		<span th:text="${reservation.checkInDate+' to '+reservation.checkOutDate}"></span>
 	</p>
-	<p th:text="${reservation.checkInDate+' to '+reservation.checkOutDate}"></p>
 	<p>
-		Total: €<span th:text="${reservation.totalAmount}"></span>, Paid: €<span
-			th:text="${reservation.paidAmount}"></span>
+		<b>Reservation status:</b> <span th:text="${#strings.replace(reservation.status.name(), '_', ' ')}"></span> |
+		<b>Payment status:</b> <span th:text="${#strings.replace(reservation.paymentStatus.name(), '_', ' ')}"></span>
+	</p>
+	<p>
+		<b>Total:</b> <span th:text="|€${reservation.totalAmount}|"></span> |
+		<b>Paid:</b> <span th:text="|€${reservation.paidAmount}|"></span>
+		<span th:if="${balance != null}">| <b>Amount due:</b>
+			<span th:text="|€${#numbers.formatDecimal(balance, 1, 2, 'POINT')}|"></span>
+		</span>
 	</p>
 	<a th:href="@{/reservations/{id}/edit(id=${reservation.id})}">Edit</a>
 	<h2>Payment</h2>

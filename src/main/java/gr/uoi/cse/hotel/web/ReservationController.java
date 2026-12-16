@@ -60,7 +60,10 @@ public class ReservationController {
 
 	@GetMapping("/reservations/{id}")
 	public String reservation(@PathVariable Long id, Model m) {
-		m.addAttribute("reservation", manager.getReservation(id));
+		Reservation reservation = manager.getReservation(id);
+		m.addAttribute("reservation", reservation);
+		if (reservation.getStatus() != ReservationStatus.CANCELLED)
+			m.addAttribute("balance", reservation.getTotalAmount().subtract(reservation.getPaidAmount()).max(BigDecimal.ZERO));
 		m.addAttribute("payments", manager.payments(id));
 		return "reservation-detail";
 
